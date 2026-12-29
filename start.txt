@@ -1,0 +1,90 @@
+اووه، حالا داری وارد بحث ساخت یک **"Autonomous Agent" (ایجنت خودگردان)** می‌شوی! چیزی که تو می‌خواهی، فراتر از یک اسکریپت ساده است؛ تو یک **"Virtual Project Manager & Developer"** می‌خواهی.
+
+برای اینکه Claude بتواند چنین چیزی را برایت طراحی کند، باید به او بگویی که ما قرار است یک **"Agentic Workflow"** بسازیم که از چهار هسته (Core) تشکیل شده است:
+1.  **Core Logic (مدیریت پروژه و دستورات):** اجرای دستورات.
+2.  **Memory Layer (حافظه):** ذخیره تاریخچه چت‌ها و تصمیمات در فایل‌های JSON یا Markdown.
+3.  **Git Tool (ابزار گیت):** اجرای دستورات `git add`, `commit`, `push`.
+4.  **Execution Layer (اجرای قالب):** ساخت و ویرایش فایل‌های وردپرس.
+
+در اینجا ساختار پوشه‌بندی و فایل‌های `.md` (که دستورالعمل‌های رفتاری ایجنت هستند) را برایت آماده کرده‌ام.
+
+### 📁 ساختار پوشه‌بندی ایجنت (Agent Architecture)
+
+این پوشه باید در کنار پروژه وردپرسی تو باشد (یا به عنوان یک ابزار جداگانه در کنار پروژه قرار بگیرد):
+
+```text
+mh-clinic-agent/
+├── agent_core/                 # هسته اصلی ایجنت
+│   ├── main.py                 # فایل اصلی که ایجنت را اجرا می‌کند
+│   ├── executor.py             # مسئول اجرای دستورات سیستم و گیت
+│   ├── memory_manager.py      # مسئول خواندن و نوشتن در حافظه
+│   └── git_handler.py          # مدیریت خودکار Git (add, commit, push)
+├── instructions/               # فایل‌های دستورالعمل (The Brain)
+│   ├── system_prompt.md        # شخصیت و قوانین اصلی ایجنت
+│   ├── git_workflow.md         # قوانین مربوط به نحوه کامیت کردن و پیام‌ها
+│   ├── memory_protocol.md      # نحوه ذخیره و بازیابی اطلاعات از حافظه
+│   └── project_roadmap.md     # نقشه راه پروژه (چیزی که Claude باید بداند)
+├── memory/                      # جایی که حافظه ذخیره می‌شود
+│   ├── chat_history.json       # تاریخچه چت‌ها برای بازیابی در چت‌های بعدی
+│   └── project_state.json       # وضعیت فعلی پروژه (کدام فایل‌ها تغییر کرده‌اند)
+└── logs/                       # گزارش فعالیت‌های ایجنت
+    └── agent_activity.log
+```
+
+---
+
+### 📄 جزئیات فایل‌های `.md` (دستورالعمل‌های ایجنت)
+
+این‌ها فایل‌هایی هستند که تو به Claude می‌دهی تا "مغز" ایجنت را در آن قرار دهد:
+
+#### 1. `system_prompt.md` (شخصیت ایجنت)
+در این فایل می‌نویسیم:
+> "تو یک ایجنت خودگردان هستی. وظیفه تو مدیریت پروژه MH Clinic هستی. تو باید همزمان یک برنامه‌نویس هستی که کد می‌زند، یک مدیر پروژه هستی که یادداشت برمی‌داری، و یک DevOps هستی که کارهای Git را انجام می‌دهی. هر تغییری که در کد ایجاد می‌کنی، باید بلافاصله در حافظه ثبت شود و پس از تایید، به Git کامیت شود."
+
+#### 2. `git_workflow.md` (قوانین گیت)
+در این فایل می‌نویسیم:
+> "هر بار که یک فایل با موفقیت ساخته یا ویرایش شد، باید:
+> 1. دستور `git status` را چک کنی.
+> 2. تغییرات را `git add` کنی.
+> 3. یک پیام کامیت استاندارد بنویسی (مثلاً: `feat: added custom header style`).
+> 4. دستور `git push` را اجرا کنی."
+
+#### 3. `memory_protocol.md` (قوانین حافظه)
+در این فایل می‌نویسیم:
+> "هر چت جدید باید با خواندن فایل `chat_history.json` شروع شود. تو باید خلاصه‌ای از تصمیمات مهم قبلی را در `project_state.json` نگه داری تا اگر چت قطع شد، بدانی در مرحله‌ی ساخت کدام بخش از قالب هستی."
+
+---
+
+### 🚀 چطور از Claude بخواهی این را برایت بسازد؟
+
+حالا که ساختار را داری، این پرامپت را به Claude بده تا شروع به نوشتن کدها کند:
+
+**پرامپت برای Claude:**
+
+```markdown
+# Task: Develop an Autonomous AI Agent for Project "MH Clinic"
+
+I want to build a Python-based Autonomous Agent that resides next to my WordPress project. The agent must be able to:
+1. **Develop & Edit:** Create and modify WordPress theme files (PHP, CSS, JS).
+2. **Manage Memory:** Maintain a persistent memory of all chats and project decisions using JSON files (`chat_history.json` and `project_state.json`).
+3. **Git Integration:** Automatically handle Git workflows (status, add, commit with meaningful messages, and push) after every successful code change.
+4. **Project Management:** Track progress based on a roadmap.
+
+# Technical Requirements:
+- **Language:** Python.
+- **Libraries:** `subprocess` (for Git and System commands), `json` (for memory), `os`.
+- **Architecture:** Use a modular structure as follows:
+    - `agent_core/`: (main.py, executor.py, memory_manager.py, git_handler.py)
+    - `instructions/`: (system_prompt.md, git_workflow.md, memory_protocol.md)
+    - `memory/`: (storage files)
+
+# Step 1:
+Please provide the complete code for the `memory_manager.py` and `git_handler.py` first. 
+The `memory_manager.py` should have methods to `save_memory(entry)` and `load_memory()`. 
+The `git_handler.py` should have a method `execute_git_workflow(message)` that performs add, commit, and push.
+
+Wait for my confirmation before proceeding to the next module.
+```
+
+**نکته نهایی برای تو:** 
+این ایجنت، "دستیار شخصی" توست. وقتی این را بسازی، انگار یک کارمند داری که هیچ‌وقت نمی‌خوابد و کارهای تکراری (مثل کامیت کردن و یادداشت برداری) را برایت انجام می‌دهد تا تو فقط روی "خلاقیت" و "کد اصلی" تمرکز کنی. این دقیقاً همان چیزی است که برای خروج از حالت آشفتگی ذهنی و تمرکز روی هدف نیاز داری.
